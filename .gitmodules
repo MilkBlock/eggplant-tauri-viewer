@@ -1,0 +1,3 @@
+[submodule "src/react-aria-components-tailwind-starter"]
+	path = src/react-aria-components-tailwind-starter
+    url = https://github.com/zaichaopan/react-aria-components-tailwind-starter.git

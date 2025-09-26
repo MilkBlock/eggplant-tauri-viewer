@@ -1,50 +1,66 @@
-import { useState } from "react";
 import reactLogo from "./assets/react.svg";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
+import { useCallback, useState } from "react";
+import Monaco from "./Monaco";
+import { Visualizer } from "./Visualizer";
+import { defaultCode, defaultExample, fetchExample } from "./examples";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+  const [example, setExample] = useState<string>(defaultExample);
+  const exampleQuery = useQuery({
+    queryKey: ["example", example],
+    queryFn: () => fetchExample(example),
+    staleTime: Infinity,
+    retry: false,
+    retryOnMount: false,
+    placeholderData: keepPreviousData,
+  });
+  const [modifications, setModifications] = useState<{ initial: string; updates: string[] }>({ initial: defaultCode, updates: [] });
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
+  const data = exampleQuery.data || defaultExample;
+  const addModification = useCallback(
+    (change: string) => {
+      const updates = modifications.initial === data ? modifications.updates : [];
+
+      setModifications({
+        initial: data,
+        updates: [...updates, change],
+      });
+    },
+    [data, modifications.initial, modifications.updates]
+  );
+  const egraphs = [data];
+  const modificationsUpToDate = modifications.initial === exampleQuery.data;
+  if (modificationsUpToDate) {
+    egraphs.push(...modifications.updates);
   }
-
+  //
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+    <>
+      <div className="flex min-h-screen">
+        {/* <div className="flex w-1/3 resize-x overflow-auto">
+        
+          <Monaco
+            addModification={addModification}
+            initialCode={egraphs[0]}
+            exampleQuery={exampleQuery}
+            example={example}
+            setExample={setExample}
+          />
+        </div> */}
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
+        <div className="flex w-2/3">
+          <Visualizer egraphs={egraphs} />
+        </div>
       </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-    </main>
+      <footer className="p-2 fixed bottom-0 min-w-full text-xs text-gray-500 text-right dark:text-gray-400">
+        <a href="https://github.com/egraphs-good/egraph-visualizer" target="_blank" className="hover:underline">
+          github.com/egraphs-good/egraph-visualizer
+        </a>
+      </footer>
+    </>
   );
 }
 
